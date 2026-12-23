@@ -12,11 +12,14 @@ RULES = [
     ("GitHub token", r"gh[opsur]_[A-Za-z0-9]{20,}"),
     ("API key", r"sk-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]+|AIza[0-9A-Za-z_-]{30,}"),
     ("私鑰", r"BEGIN [A-Z ]*PRIVATE KEY"),
-    ("內部工具與排程", r"com\.iroo|iroo-power-auto|anggong|notify_me|海棠軍機處|內務府|lid-nolock|claude-app-watchdog"),
-    ("內部稱呼與機器人", r"娘娘|奴才|安公公|小泉子|小業子|岩公公|弘公公"),
-    ("診所與合作單位", r"嘉德良醫|怡康|羽田|維格|南崁|弘光|沃栩|竹北|湖口"),
-    ("雲端硬碟與本機資料夾", r"CloudStorage|GoogleDrive|我的雲端硬碟|11_AI工作檔|Skill收納庫"),
 ]
+# 私人關鍵字（單位名稱、內部稱呼等）放在本機的 privacy_rules.local.tsv，不進版本庫。
+# 一行一條：標籤<TAB>正規表示式
+LOCAL = Path(__file__).with_name("privacy_rules.local.tsv")
+if LOCAL.exists():
+    RULES += [tuple(l.split("\t", 1)) for l in LOCAL.read_text("utf-8").splitlines() if "\t" in l]
+else:
+    print("提醒：沒有 privacy_rules.local.tsv，只跑通用規則")
 ALLOW = [r"Dr\. Iroo", r"github\.com/iroowu/lid-closed-awake", r"293288477\+iroowu@users\.noreply\.github\.com"]
 
 def scan_text(name, text, hits):
@@ -31,7 +34,7 @@ hits, n = [], 0
 for p in sorted(ROOT.rglob("*")):
     if ".git" in p.parts or not p.is_file():
         continue
-    if p.name == "privacy_scan.py":
+    if p.name in ("privacy_scan.py", "privacy_rules.local.tsv"):
         continue  # 規則本身含關鍵字
     if p.suffix in (".zip", ".skill"):
         with zipfile.ZipFile(p) as z:
